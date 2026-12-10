@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     await writePublished(list);
   } catch {
     return Response.json(
-      { error: "Falha ao gravar na nuvem: token do armazenamento quebrado. Refaça a conexão do Storage → Blob na Vercel e faça Redeploy." },
+      { error: "Falha ao gravar no armazenamento do servidor. Verifique a pasta data/ no servidor (permissao de escrita) e tente de novo." },
       { status: 500 },
     );
   }
@@ -69,7 +69,7 @@ export async function DELETE(req: Request) {
     await writePublished(list);
   } catch {
     return Response.json(
-      { error: "Falha ao gravar na nuvem: token do armazenamento quebrado. Refaça a conexão do Storage → Blob na Vercel e faça Redeploy." },
+      { error: "Falha ao gravar no armazenamento do servidor. Verifique a pasta data/ no servidor (permissao de escrita) e tente de novo." },
       { status: 500 },
     );
   }

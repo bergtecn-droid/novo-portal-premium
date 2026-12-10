@@ -1,45 +1,32 @@
 import { cookies } from "next/headers";
-import { head, put } from "@vercel/blob";
+import { readJsonFile, writeJsonFile } from "./server-articles";
 import {
   ADMIN_COOKIE,
   adminPassword,
   adminToken,
   hashAdminPassword,
 } from "./auth";
-import { storageActive } from "./server-articles";
 
 /**
- * Senha do administrador definida pelo próprio painel.
+ * Senha do administrador definida pelo proprio painel.
  *
- * - Padrão: env ADMIN_PASSWORD ou "nova-admin-2025" (lib/auth.ts).
- * - Custom: hash salvo no Blob (admin-auth.json) quando o admin troca a
- *   senha pela seção 🔑 do painel — precisa da nuvem ativa.
+ * - Padrao: env ADMIN_PASSWORD ou "nova-admin-2025" (lib/auth.ts).
+ * - Custom: hash salvo em arquivo no servidor (data/admin-auth.json)
+ *   quando o admin troca a senha pela secao 🔑 do painel.
  */
 
 const FILE_NAME = "admin-auth.json";
 
 export async function readCustomAdminHash(): Promise<string | null> {
-  if (!storageActive()) return null;
-  try {
-    const info = await head(FILE_NAME);
-    const res = await fetch(info.url, { cache: "no-store" });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { passwordHash?: string };
-    return typeof data.passwordHash === "string" ? data.passwordHash : null;
-  } catch {
-    return null;
-  }
+  const data = await readJsonFile<{ passwordHash?: string }>(FILE_NAME);
+  return typeof data?.passwordHash === "string" ? data.passwordHash : null;
 }
 
 export async function writeCustomAdminHash(hash: string): Promise<void> {
-  await put(FILE_NAME, JSON.stringify({ passwordHash: hash }), {
-    access: "public",
-    addRandomSuffix: false,
-    allowOverwrite: true,
-  });
+  await writeJsonFile(FILE_NAME, { passwordHash: hash });
 }
 
-/** A senha confere com a padrão (env) OU com a trocada no painel? */
+/** A senha confere com a padrao (env) OU com a trocada no painel? */
 export async function verifyAdminPassword(password: string): Promise<boolean> {
   if (password) {
     const custom = await readCustomAdminHash();
@@ -48,7 +35,7 @@ export async function verifyAdminPassword(password: string): Promise<boolean> {
   return password === adminPassword();
 }
 
-/** Cookie de admin válido (senha padrão ou trocada no painel)? */
+/** Cookie de admin valido (senha padrao ou trocada no painel)? */
 export async function adminAuthorized(): Promise<boolean> {
   const token = (await cookies()).get(ADMIN_COOKIE)?.value;
   if (!token) return false;
