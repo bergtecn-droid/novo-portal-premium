@@ -31,16 +31,28 @@ export async function storageWriteOk(): Promise<boolean> {
   }
 }
 
+// Cache em memoria (60s) para poupar operacoes do Blob: o plano gratuito
+// limita o numero de operacoes mensais, e cada visita ao portal lia a
+// nuvem inteira. O cache e invalidado a cada gravacao (writePublished).
+let _pubCache: { at: number; data: Article[] } | null = null;
+let _settingsCache: { at: number; data: PortalSettings | null } | null = null;
+const CACHE_TTL_MS = 60_000;
+
 export async function readPublished(): Promise<Article[]> {
   if (!storageActive()) return [];
+  if (_pubCache && Date.now() - _pubCache.at < CACHE_TTL_MS) {
+    return _pubCache.data;
+  }
   try {
     const info = await head(FILE_NAME);
     const res = await fetch(info.url, { cache: "no-store" });
-    if (!res.ok) return [];
+    if (!res.ok) return _pubCache ? _pubCache.data : [];
     const data = (await res.json()) as { articles?: Article[] };
-    return Array.isArray(data.articles) ? data.articles : [];
+    const articles = Array.isArray(data.articles) ? data.articles : [];
+    _pubCache = { at: Date.now(), data: articles };
+    return articles;
   } catch {
-    return [];
+    return _pubCache ? _pubCache.data : [];
   }
 }
 
@@ -102,14 +114,19 @@ export async function materializeArticleMedia(
 
 export async function readPortalSettings(): Promise<PortalSettings | null> {
   if (!storageActive()) return null;
+  if (_settingsCache && Date.now() - _settingsCache.at < CACHE_TTL_MS) {
+    return _settingsCache.data;
+  }
   try {
     const info = await head(SETTINGS_FILE_NAME);
     const res = await fetch(info.url, { cache: "no-store" });
-    if (!res.ok) return null;
+    if (!res.ok) return _settingsCache ? _settingsCache.data : null;
     const data = (await res.json()) as { settings?: PortalSettings };
-    return data.settings ?? null;
+    const settings = data.settings ?? null;
+    _settingsCache = { at: Date.now(), data: settings };
+    return settings;
   } catch {
-    return null;
+    return _settingsCache ? _settingsCache.data : null;
   }
 }
 
@@ -122,6 +139,7 @@ export async function writePortalSettings(
     addRandomSuffix: false,
     allowOverwrite: true,
   });
+  _settingsCache = { at: Date.now(), data: settings };
 }
 
 export async function materializePortalSettings(
@@ -147,4 +165,5 @@ export async function writePublished(articles: Article[]): Promise<void> {
     addRandomSuffix: false,
     allowOverwrite: true,
   });
+  _pubCache = { at: Date.now(), data: articles };
 }
