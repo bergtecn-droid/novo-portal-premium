@@ -1,5 +1,9 @@
 import { cookies } from "next/headers";
-import { ADMIN_COOKIE, hashAdminPassword } from "@/lib/auth";
+import {
+  ADMIN_COOKIE,
+  hashAdminPassword,
+  isHttpsRequest,
+} from "@/lib/auth";
 import {
   adminAuthorized,
   readCustomAdminHash,
@@ -60,7 +64,7 @@ export async function POST(req: Request) {
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(req),
   });
 
   return Response.json({ ok: true });

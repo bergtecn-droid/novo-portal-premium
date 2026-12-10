@@ -3,6 +3,7 @@ import {
   ADMIN_COOKIE,
   adminToken,
   hashAdminPassword,
+  isHttpsRequest,
 } from "@/lib/auth";
 import { readCustomAdminHash, verifyAdminPassword } from "@/lib/server-admin-auth";
 
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(req),
   });
   return res;
 }

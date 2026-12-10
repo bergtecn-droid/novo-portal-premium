@@ -20,3 +20,14 @@ export async function hashAdminPassword(password: string): Promise<string> {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
+
+/** A requisicao chegou por HTTPS? (para o cookie Secure so valer no certificado) */
+export function isHttpsRequest(req: Request): boolean {
+  const proto = req.headers.get("x-forwarded-proto");
+  if (proto) return proto.split(",")[0].trim() === "https";
+  try {
+    return new URL(req.url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}

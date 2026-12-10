@@ -1,3 +1,4 @@
+import { isHttpsRequest } from "@/lib/auth";
 import { cookies } from "next/headers";
 import { ACCESS_COOKIE, hashSitePassword, readLockState } from "@/lib/server-lock";
 
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   jar.set(ACCESS_COOKIE, state.hash, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(req),
     path: "/",
     maxAge: 60 * 60 * 24 * 30, // 30 dias
   });
