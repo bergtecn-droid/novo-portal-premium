@@ -3,6 +3,7 @@ import {
   readPortalSettings,
   readPublished,
   storageActive,
+  storageWriteOk,
   writePublished,
 } from "@/lib/server-articles";
 import { readLockState } from "@/lib/server-lock";
@@ -16,6 +17,7 @@ export async function GET() {
   const state = await readLockState();
   return Response.json({
     storage: storageActive(),
+    write: await storageWriteOk(),
     lock: {
       locked: state.locked,
       source: state.source,
@@ -32,12 +34,25 @@ export async function POST(req: Request) {
   if (!article || typeof article.slug !== "string") {
     return Response.json({ error: "Matéria inválida" }, { status: 400 });
   }
+  if (!storageActive()) {
+    return Response.json(
+      { error: "Nuvem não configurada: conecte o Storage Blob na Vercel e faça Redeploy." },
+      { status: 503 },
+    );
+  }
   const materialized = await materializeArticleMedia(article);
   const list = await readPublished();
   const idx = list.findIndex((a) => a.id === materialized.id);
   if (idx >= 0) list[idx] = materialized;
   else list.push(materialized);
-  await writePublished(list);
+  try {
+    await writePublished(list);
+  } catch {
+    return Response.json(
+      { error: "Falha ao gravar na nuvem: token do armazenamento quebrado. Refaça a conexão do Storage → Blob na Vercel e faça Redeploy." },
+      { status: 500 },
+    );
+  }
   return Response.json({ ok: true, total: list.length });
 }
 
@@ -50,6 +65,13 @@ export async function DELETE(req: Request) {
     return Response.json({ error: "Slug ausente" }, { status: 400 });
   }
   const list = (await readPublished()).filter((a) => a.slug !== body.slug);
-  await writePublished(list);
+  try {
+    await writePublished(list);
+  } catch {
+    return Response.json(
+      { error: "Falha ao gravar na nuvem: token do armazenamento quebrado. Refaça a conexão do Storage → Blob na Vercel e faça Redeploy." },
+      { status: 500 },
+    );
+  }
   return Response.json({ ok: true, total: list.length });
 }

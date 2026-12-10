@@ -69,6 +69,7 @@ export default function AdminPage() {
   const [newAction, setNewAction] = useState({ label: "", icon: "📝", href: "/" });
   const [backupMsg, setBackupMsg] = useState("");
   const [cloudActive, setCloudActive] = useState<boolean | null>(null);
+  const [cloudWriteOk, setCloudWriteOk] = useState<boolean | null>(null);
   const [cloudBusy, setCloudBusy] = useState(false);
   const [cloudMsg, setCloudMsg] = useState("");
   const [radioDraft, setRadioDraft] = useState<RadioConfig | null>(null);
@@ -114,7 +115,10 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    checkCloudStatus().then(setCloudActive);
+    checkAdminStatus().then((s) => {
+      setCloudActive(s.storage);
+      setCloudWriteOk(s.write);
+    });
   }, []);
 
   useEffect(() => {
@@ -1223,6 +1227,13 @@ export default function AdminPage() {
 
         <section className="rounded-2xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#0f1a30]">
           <h2 className="font-display text-lg font-bold">☁️ Nuvem &amp; compartilhamento</h2>
+          {cloudActive && cloudWriteOk === false && (
+            <div className="mb-3 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">
+              <p>
+                🚨 <strong>A nuvem está ligada, mas a GRAVAÇÃO está falhando</strong> — o armazenamento não está aceitando arquivos. Suas matérias NÃO estão chegando no portal público. Correção: na Vercel, aba <strong>Storage</strong>, refaça (ou recrie) a conexão do Blob marcando a caixinha do token, depois <strong>Deployments → ⋯ → Redeploy</strong>. Recarregue esta página em seguida.
+              </p>
+            </div>
+          )}
           {cloudActive === null ? (
             <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
               Verificando a nuvem...

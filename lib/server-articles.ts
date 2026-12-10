@@ -21,6 +21,16 @@ export function storageActive(): boolean {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 }
 
+/** Teste real de gravacao: o Blob responde? (arquivo ausente = ok, token quebrado = false) */
+export async function storageWriteOk(): Promise<boolean> {
+  try {
+    await head(FILE_NAME);
+    return true;
+  } catch (e) {
+    return (e as { name?: string })?.name === "BlobNotFoundError";
+  }
+}
+
 export async function readPublished(): Promise<Article[]> {
   if (!storageActive()) return [];
   try {

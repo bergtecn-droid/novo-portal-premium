@@ -30,6 +30,13 @@ export async function POST(req: Request) {
         : undefined),
   };
   const materialized = await materializePortalSettings(merged);
-  await writePortalSettings(materialized);
+  try {
+    await writePortalSettings(materialized);
+  } catch {
+    return Response.json(
+      { error: "Falha ao gravar na nuvem: token do armazenamento quebrado. Refaça a conexão do Storage → Blob na Vercel e faça Redeploy." },
+      { status: 500 },
+    );
+  }
   return Response.json({ ok: true });
 }
